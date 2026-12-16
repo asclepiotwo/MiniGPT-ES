@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiniGPT-ES Studio</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <h1>MiniGPT-ES Studio</h1>
+          <p class="subtitle">LLM en español desde cero · CPU local</p>
+        </div>
+      </div>
+
+      <div class="status-cluster">
+        <span id="statusBadge" class="badge badge-demo">Cargando...</span>
+        <span id="paramsInfo" class="meta-pill">— parámetros</span>
+        <span id="stageInfo" class="meta-pill">Etapa: —</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="reloadBtn" class="btn btn-secondary" type="button" title="Recargar checkpoint.pt y tokenizer.json sin reiniciar">
+          Recargar checkpoint
+        </button>
+        <button id="clearBtn" class="btn btn-secondary" type="button">
+          Limpiar chat
+        </button>
+        <button id="exportJsonBtn" class="btn btn-secondary" type="button">
+          Exportar JSON
+        </button>
+        <button id="exportTxtBtn" class="btn btn-secondary" type="button">
+          Exportar TXT
+        </button>
+        <button id="toggleXrayBtn" class="btn btn-primary" type="button" aria-expanded="true">
+          Rayos X
+        </button>
+      </div>
+    </header>
+
+    <main id="workspace" class="workspace">
+      <section class="chat-panel" aria-label="Conversación">
+        <div id="messagesList" class="messages-list">
+          <div id="emptyState" class="empty-state">
+            <h2>Explora MiniGPT-ES en tiempo real</h2>
+            <p>
+              Escribe un mensaje para iniciar el streaming token a token. Haz clic en cualquier token generado para inspeccionar sus 5 candidatos más probables.
+            </p>
+            <div class="prompt-chips">
+              <button class="chip" type="button" data-prompt="¡Hola! ¿Cómo estás hoy?">¡Hola! ¿Cómo estás hoy?</button>
+              <button class="chip" type="button" data-prompt="¿Cuál es la capital de España?">¿Cuál es la capital de España?</button>
+              <button class="chip" type="button" data-prompt="Explícame brevemente qué es una red neuronal.">Explícame qué es una red neuronal</button>
+            </div>
+          </div>
+        </div>
+
+        <form id="chatForm" class="composer">
+          <textarea
+            id="promptInput"
+            rows="2"
+            placeholder="Escribe tu mensaje en español... (Enter para enviar, Shift+Enter para nueva línea)"
+            autocomplete="off"
+          ></textarea>
+          <div class="composer-actions">
+            <button id="stopBtn" class="btn btn-danger hidden" type="button">Detener</button>
+            <button id="sendBtn" class="btn btn-primary" type="submit">Enviar</button>
+          </div>
+        </form>
+      </section>
+
+      <aside id="xrayPanel" class="xray-panel" aria-label="Panel Rayos X y Debug">
+        <div class="panel-header">
+          <div>
+            <h2>Rayos X / Debug</h2>
+            <p id="xrayModeLabel" class="panel-subtitle">Modo en vivo</p>
+          </div>
+          <button id="resumeLiveBtn" class="btn btn-ghost hidden" type="button">
+            Volver a en vivo
+          </button>
+        </div>
+
+        <section class="panel-section">
+          <h3>Parámetros de decodificación</h3>
+          <div class="control-row">
+            <div class="control-label">
+              <label for="tempSlider">Temperatura</label>
+              <span id="tempValue" class="mono">0.80</span>
+            </div>
+            <input id="tempSlider" type="range" min="0" max="1.5" step="0.05" value="0.8" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <label for="topKSlider">Top-K</label>
+              <span id="topKValue" class="mono">40</span>
+            </div>
+            <input id="topKSlider" type="range" min="1" max="100" step="1" value="40" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <label for="maxTokensSlider">Longitud máxima</label>
+              <span id="maxTokensValue" class="mono">64</span>
+            </div>
+            <input id="maxTokensSlider" type="range" min="8" max="200" step="4" value="64" />
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-row">
+            <h3>Candidatos Top-5</h3>
+            <span id="selectedTokenMeta" class="mono muted">Sin selección</span>
+          </div>
+          <div id="topKList" class="topk-list">
+            <p class="muted-placeholder">Genera una respuesta o haz clic en un token del chat para ver sus probabilidades.</p>
+          </div>
+        </section>
+
+        <section class="panel-section metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">Velocidad</span>
+            <strong id="metricTps" class="mono">— tok/s</strong>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Tokens</span>
+            <strong id="metricTokens" class="mono">0</strong>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Latencia</span>
+            <strong id="metricLatency" class="mono">— ms</strong>
+          </div>
+        </section>
+
+        <details id="logsDetails" class="logs-details">
+          <summary>
+            <span>Consola de logs</span>
+            <span id="logCount" class="mono muted">0</span>
+          </summary>
+          <div class="logs-toolbar">
+            <button id="clearLogsBtn" class="btn btn-ghost" type="button">Limpiar logs</button>
+          </div>
+          <div id="logsConsole" class="logs-console" role="log" aria-live="polite"></div>
+        </details>
+      </aside>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

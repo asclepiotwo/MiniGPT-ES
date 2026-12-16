@@ -1,0 +1,6 @@
+torch
+tokenizers
+fastapi
+uvicorn[standard]
+httpx
+pytest
